@@ -29,10 +29,7 @@ impl HarmonicField {
     /// Create a major key harmonic field.
     pub fn major(tonic: PitchClass) -> Self {
         let intervals = vec![0, 2, 4, 5, 7, 9, 11];
-        let scale: Vec<PitchClass> = intervals
-            .iter()
-            .map(|&i| (tonic + i) % 12)
-            .collect();
+        let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -43,10 +40,7 @@ impl HarmonicField {
     /// Create a minor key harmonic field (natural minor).
     pub fn minor(tonic: PitchClass) -> Self {
         let intervals = vec![0, 2, 3, 5, 7, 8, 10];
-        let scale: Vec<PitchClass> = intervals
-            .iter()
-            .map(|&i| (tonic + i) % 12)
-            .collect();
+        let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -57,10 +51,7 @@ impl HarmonicField {
     /// Create a harmonic minor harmonic field.
     pub fn harmonic_minor(tonic: PitchClass) -> Self {
         let intervals = vec![0, 2, 3, 5, 7, 8, 11];
-        let scale: Vec<PitchClass> = intervals
-            .iter()
-            .map(|&i| (tonic + i) % 12)
-            .collect();
+        let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -71,10 +62,7 @@ impl HarmonicField {
     /// Create a dorian mode harmonic field.
     pub fn dorian(tonic: PitchClass) -> Self {
         let intervals = vec![0, 2, 3, 5, 7, 9, 10];
-        let scale: Vec<PitchClass> = intervals
-            .iter()
-            .map(|&i| (tonic + i) % 12)
-            .collect();
+        let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -85,10 +73,7 @@ impl HarmonicField {
     /// Create a whole-tone harmonic field.
     pub fn whole_tone(tonic: PitchClass) -> Self {
         let intervals = vec![0, 2, 4, 6, 8, 10];
-        let scale: Vec<PitchClass> = intervals
-            .iter()
-            .map(|&i| (tonic + i) % 12)
-            .collect();
+        let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -129,7 +114,7 @@ impl HarmonicField {
         self.scale.len()
     }
 
-/// Compute the interval between two pitch classes (ascending).
+    /// Compute the interval between two pitch classes (ascending).
     pub fn interval_between(&self, a: PitchClass, b: PitchClass) -> u8 {
         (b as i32 - a as i32).rem_euclid(12) as u8
     }
@@ -155,7 +140,18 @@ impl fmt::Display for HarmonicField {
 /// Note name helper for display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoteName {
-    C, Cs, D, Ds, E, F, Fs, G, Gs, A, As, B,
+    C,
+    Cs,
+    D,
+    Ds,
+    E,
+    F,
+    Fs,
+    G,
+    Gs,
+    A,
+    As,
+    B,
 }
 
 impl NoteName {
@@ -176,7 +172,6 @@ impl NoteName {
         }
     }
 }
-
 
 /// A key signature: the "contract" that agents agree to follow.
 /// Defines the tonal center, mode, and associated accidentals.
@@ -253,7 +248,17 @@ impl KeySignature {
 
     /// The mediant (3rd scale degree).
     pub fn mediant(&self) -> PitchClass {
-        (self.field.tonal_center as i32 + (if self.field.scale.contains(&((self.field.tonal_center + 4) % 12)) { 4 } else { 3 })) as u8 % 12
+        (self.field.tonal_center as i32
+            + (if self
+                .field
+                .scale
+                .contains(&((self.field.tonal_center + 4) % 12))
+            {
+                4
+            } else {
+                3
+            })) as u8
+            % 12
     }
 
     /// Transpose a pitch class into this key's range (nearest diatonic note).
@@ -265,7 +270,11 @@ impl KeySignature {
         let mut best = pc;
         let mut best_dist = 12;
         for &d in &self.field.scale {
-            let dist = (d as i32 - pc as i32).abs().min((d as i32 - pc as i32 + 12).abs().min((d as i32 - pc as i32 - 12).abs()));
+            let dist = (d as i32 - pc as i32).abs().min(
+                (d as i32 - pc as i32 + 12)
+                    .abs()
+                    .min((d as i32 - pc as i32 - 12).abs()),
+            );
             if dist < best_dist {
                 best_dist = dist;
                 best = d;
@@ -363,10 +372,7 @@ impl ChordFunction {
 
     /// Whether this function creates tension.
     pub fn is_tense(&self) -> bool {
-        matches!(
-            self,
-            ChordFunction::Dominant | ChordFunction::LeadingTone
-        )
+        matches!(self, ChordFunction::Dominant | ChordFunction::LeadingTone)
     }
 }
 
@@ -467,7 +473,7 @@ impl Modulation {
         self.common_tones().len()
     }
 
-/// How "distant" the modulation is (number of accidentals different).
+    /// How "distant" the modulation is (number of accidentals different).
     pub fn distance(&self) -> u32 {
         (self.to_key.accidentals - self.from_key.accidentals).unsigned_abs()
     }
@@ -479,8 +485,13 @@ impl Modulation {
 
     /// Smoothness score: how easy the transition is (0.0–1.0).
     pub fn smoothness(&self) -> f64 {
-        let common_ratio =
-            self.common_tone_count() as f64 / self.from_key.field.scale.len().min(self.to_key.field.scale.len()) as f64;
+        let common_ratio = self.common_tone_count() as f64
+            / self
+                .from_key
+                .field
+                .scale
+                .len()
+                .min(self.to_key.field.scale.len()) as f64;
         let distance_penalty = self.distance() as f64 * 0.1;
         let pivot_bonus = if self.pivot.is_some() { 0.1 } else { 0.0 };
         (common_ratio - distance_penalty + pivot_bonus).clamp(0.0, 1.0)
@@ -533,7 +544,11 @@ impl FieldCoherence {
         if self.agent_output.is_empty() {
             return 1.0;
         }
-        let in_field = self.agent_output.iter().filter(|&&pc| self.field.contains(pc)).count();
+        let in_field = self
+            .agent_output
+            .iter()
+            .filter(|&&pc| self.field.contains(pc))
+            .count();
         in_field as f64 / self.agent_output.len() as f64
     }
 
@@ -839,7 +854,7 @@ mod tests {
     fn test_key_signature_nearest_diatonic() {
         let key = KeySignature::c_major();
         assert_eq!(key.nearest_diatonic(0), 0); // C is already diatonic
-        // C# (1) → C (0) or D (2)
+                                                // C# (1) → C (0) or D (2)
         let nearest = key.nearest_diatonic(1);
         assert!(nearest == 0 || nearest == 2);
     }
@@ -857,7 +872,10 @@ mod tests {
         let key = KeySignature::c_major();
         assert_eq!(ChordFunction::from_root(0, &key), ChordFunction::Tonic);
         assert_eq!(ChordFunction::from_root(7, &key), ChordFunction::Dominant);
-        assert_eq!(ChordFunction::from_root(5, &key), ChordFunction::Subdominant);
+        assert_eq!(
+            ChordFunction::from_root(5, &key),
+            ChordFunction::Subdominant
+        );
         assert_eq!(ChordFunction::from_root(2, &key), ChordFunction::Supertonic);
         assert_eq!(ChordFunction::from_root(9, &key), ChordFunction::Submediant);
     }
@@ -872,9 +890,13 @@ mod tests {
 
     #[test]
     fn test_chord_function_resolves_to() {
-        assert!(ChordFunction::Dominant.resolves_to().contains(&ChordFunction::Tonic));
+        assert!(ChordFunction::Dominant
+            .resolves_to()
+            .contains(&ChordFunction::Tonic));
         assert!(ChordFunction::Tonic.resolves_to().is_empty());
-        assert!(ChordFunction::Subdominant.resolves_to().contains(&ChordFunction::Dominant));
+        assert!(ChordFunction::Subdominant
+            .resolves_to()
+            .contains(&ChordFunction::Dominant));
     }
 
     #[test]
