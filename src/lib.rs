@@ -28,7 +28,8 @@ pub struct HarmonicField {
 impl HarmonicField {
     /// Create a major key harmonic field.
     pub fn major(tonic: PitchClass) -> Self {
-        let intervals = vec![0, 2, 4, 5, 7, 9, 11];
+        let tonic = tonic % 12;
+        let intervals = [0, 2, 4, 5, 7, 9, 11];
         let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
@@ -39,7 +40,8 @@ impl HarmonicField {
 
     /// Create a minor key harmonic field (natural minor).
     pub fn minor(tonic: PitchClass) -> Self {
-        let intervals = vec![0, 2, 3, 5, 7, 8, 10];
+        let tonic = tonic % 12;
+        let intervals = [0, 2, 3, 5, 7, 8, 10];
         let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
@@ -50,7 +52,8 @@ impl HarmonicField {
 
     /// Create a harmonic minor harmonic field.
     pub fn harmonic_minor(tonic: PitchClass) -> Self {
-        let intervals = vec![0, 2, 3, 5, 7, 8, 11];
+        let tonic = tonic % 12;
+        let intervals = [0, 2, 3, 5, 7, 8, 11];
         let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
@@ -61,7 +64,8 @@ impl HarmonicField {
 
     /// Create a dorian mode harmonic field.
     pub fn dorian(tonic: PitchClass) -> Self {
-        let intervals = vec![0, 2, 3, 5, 7, 9, 10];
+        let tonic = tonic % 12;
+        let intervals = [0, 2, 3, 5, 7, 9, 10];
         let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
@@ -72,7 +76,8 @@ impl HarmonicField {
 
     /// Create a whole-tone harmonic field.
     pub fn whole_tone(tonic: PitchClass) -> Self {
-        let intervals = vec![0, 2, 4, 6, 8, 10];
+        let tonic = tonic % 12;
+        let intervals = [0, 2, 4, 6, 8, 10];
         let scale: Vec<PitchClass> = intervals.iter().map(|&i| (tonic + i) % 12).collect();
         HarmonicField {
             tonal_center: tonic,
@@ -83,6 +88,7 @@ impl HarmonicField {
 
     /// Create a chromatic harmonic field (all 12 notes).
     pub fn chromatic(tonic: PitchClass) -> Self {
+        let tonic = tonic % 12;
         HarmonicField {
             tonal_center: tonic,
             scale: (0..12).collect(),
@@ -92,6 +98,14 @@ impl HarmonicField {
 
     /// Create a custom harmonic field from a set of pitch classes.
     pub fn custom(tonic: PitchClass, scale: Vec<PitchClass>, name: String) -> Self {
+        let tonic = tonic % 12;
+        let mut pitches: Vec<PitchClass> = Vec::new();
+        for pc in scale {
+            if !pitches.contains(&(pc % 12)) {
+                pitches.push(pc % 12);
+            }
+        }
+        let scale = pitches;
         HarmonicField {
             tonal_center: tonic,
             scale,
@@ -101,7 +115,7 @@ impl HarmonicField {
 
     /// Whether a pitch class belongs to this field.
     pub fn contains(&self, pc: PitchClass) -> bool {
-        self.scale.contains(&pc)
+        self.scale.iter().any(|&s| s % 12 == pc % 12)
     }
 
     /// The available pitch classes in this field.
@@ -233,36 +247,33 @@ impl KeySignature {
 
     /// The leading tone (7th scale degree, one semitone below tonic).
     pub fn leading_tone(&self) -> PitchClass {
-        (self.field.tonal_center as i32 + 11) as u8 % 12
+        (self.field.tonal_center % 12 + 11) % 12
     }
 
     /// The dominant (5th scale degree).
     pub fn dominant(&self) -> PitchClass {
-        (self.field.tonal_center as i32 + 7) as u8 % 12
+        (self.field.tonal_center % 12 + 7) % 12
     }
 
     /// The subdominant (4th scale degree).
     pub fn subdominant(&self) -> PitchClass {
-        (self.field.tonal_center as i32 + 5) as u8 % 12
+        (self.field.tonal_center % 12 + 5) % 12
     }
 
     /// The mediant (3rd scale degree).
     pub fn mediant(&self) -> PitchClass {
-        (self.field.tonal_center as i32
-            + (if self
-                .field
-                .scale
-                .contains(&((self.field.tonal_center + 4) % 12))
-            {
-                4
-            } else {
-                3
-            })) as u8
-            % 12
+        let tc = self.field.tonal_center % 12;
+        let third = if self.field.contains((tc + 4) % 12) {
+            4
+        } else {
+            3
+        };
+        (tc + third) % 12
     }
 
     /// Transpose a pitch class into this key's range (nearest diatonic note).
     pub fn nearest_diatonic(&self, pc: PitchClass) -> PitchClass {
+        let pc = pc % 12;
         if self.is_diatonic(pc) {
             return pc;
         }
@@ -270,14 +281,14 @@ impl KeySignature {
         let mut best = pc;
         let mut best_dist = 12;
         for &d in &self.field.scale {
-            let dist = (d as i32 - pc as i32).abs().min(
+            let dist = (i32::from(d % 12) - i32::from(pc)).abs().min(
                 (d as i32 - pc as i32 + 12)
                     .abs()
                     .min((d as i32 - pc as i32 - 12).abs()),
             );
             if dist < best_dist {
                 best_dist = dist;
-                best = d;
+                best = d % 12;
             }
         }
         best
@@ -317,14 +328,39 @@ pub enum ChordFunction {
     LeadingTone,
     /// Chromatic: outside the key, colorful.
     Chromatic,
+    /// The seventh degree a whole step below the tonic (bVII).
+    Subtonic,
 }
 
 impl ChordFunction {
     /// Determine the function of a chord root within a key.
+    /// The degree of `root` in `key`. In a seven-note scale the degree is the
+    /// position in the scale, and a pitch outside the scale is `Chromatic`.
+    /// Other scale sizes are read by interval from the tonic.
     pub fn from_root(root: PitchClass, key: &KeySignature) -> ChordFunction {
-        let tc = key.field.tonal_center;
-        let interval = (root as i32 - tc as i32).rem_euclid(12) as u8;
-
+        let tc = i32::from(key.field.tonal_center);
+        let interval = (i32::from(root) - tc).rem_euclid(12);
+        let mut degrees: Vec<i32> = key
+            .field
+            .scale
+            .iter()
+            .map(|&p| (i32::from(p) - tc).rem_euclid(12))
+            .collect();
+        degrees.sort_unstable();
+        degrees.dedup();
+        if degrees.len() == 7 && degrees[0] == 0 {
+            return match degrees.iter().position(|&d| d == interval) {
+                Some(0) => ChordFunction::Tonic,
+                Some(1) => ChordFunction::Supertonic,
+                Some(2) => ChordFunction::Mediant,
+                Some(3) => ChordFunction::Subdominant,
+                Some(4) => ChordFunction::Dominant,
+                Some(5) => ChordFunction::Submediant,
+                Some(_) if interval == 11 => ChordFunction::LeadingTone,
+                Some(_) => ChordFunction::Subtonic,
+                None => ChordFunction::Chromatic,
+            };
+        }
         match interval {
             0 => ChordFunction::Tonic,
             2 => ChordFunction::Supertonic,
@@ -332,6 +368,7 @@ impl ChordFunction {
             5 => ChordFunction::Subdominant,
             7 => ChordFunction::Dominant,
             9 => ChordFunction::Submediant,
+            10 => ChordFunction::Subtonic,
             11 => ChordFunction::LeadingTone,
             _ => ChordFunction::Chromatic,
         }
@@ -348,6 +385,7 @@ impl ChordFunction {
             ChordFunction::Dominant => 0.85,
             ChordFunction::LeadingTone => 0.95,
             ChordFunction::Chromatic => 0.7,
+            ChordFunction::Subtonic => 0.55,
         }
     }
 
@@ -362,6 +400,7 @@ impl ChordFunction {
             ChordFunction::Submediant => vec![ChordFunction::Dominant, ChordFunction::Subdominant],
             ChordFunction::LeadingTone => vec![ChordFunction::Tonic],
             ChordFunction::Chromatic => vec![ChordFunction::Dominant, ChordFunction::Tonic],
+            ChordFunction::Subtonic => vec![ChordFunction::Tonic, ChordFunction::Mediant],
         }
     }
 
@@ -387,6 +426,7 @@ impl fmt::Display for ChordFunction {
             ChordFunction::Submediant => write!(f, "Submediant (vi)"),
             ChordFunction::LeadingTone => write!(f, "Leading Tone (vii°)"),
             ChordFunction::Chromatic => write!(f, "Chromatic"),
+            ChordFunction::Subtonic => write!(f, "Subtonic (bVII)"),
         }
     }
 }
@@ -475,7 +515,7 @@ impl Modulation {
 
     /// How "distant" the modulation is (number of accidentals different).
     pub fn distance(&self) -> u32 {
-        (self.to_key.accidentals - self.from_key.accidentals).unsigned_abs()
+        self.to_key.accidentals.abs_diff(self.from_key.accidentals)
     }
 
     /// Whether the modulation is to a closely related key.
@@ -485,15 +525,28 @@ impl Modulation {
 
     /// Smoothness score: how easy the transition is (0.0–1.0).
     pub fn smoothness(&self) -> f64 {
-        let common_ratio = self.common_tone_count() as f64
-            / self
-                .from_key
-                .field
-                .scale
-                .len()
-                .min(self.to_key.field.scale.len()) as f64;
+        let smaller = self
+            .from_key
+            .field
+            .scale
+            .len()
+            .min(self.to_key.field.scale.len());
+        if smaller == 0 {
+            return 0.0;
+        }
+        let common_ratio = self.common_tone_count() as f64 / smaller as f64;
         let distance_penalty = self.distance() as f64 * 0.1;
-        let pivot_bonus = if self.pivot.is_some() { 0.1 } else { 0.0 };
+        // A direct modulation has no pivot, and a claimed common tone counts
+        // only if both keys hold it.
+        let pivot_bonus = match &self.pivot {
+            Some(PivotElement::Direct) | None => 0.0,
+            Some(PivotElement::CommonTone(pc))
+                if !(self.from_key.field.contains(*pc) && self.to_key.field.contains(*pc)) =>
+            {
+                0.0
+            }
+            Some(_) => 0.1,
+        };
         (common_ratio - distance_penalty + pivot_bonus).clamp(0.0, 1.0)
     }
 }
@@ -540,25 +593,27 @@ impl FieldCoherence {
     }
 
     /// Fraction of output that is diatonic (in the field).
-    pub fn diatonic_ratio(&self) -> f64 {
+    /// Share of the recorded notes that are in the field, from 0 to 1, or
+    /// `None` when nothing has been recorded.
+    pub fn diatonic_ratio(&self) -> Option<f64> {
         if self.agent_output.is_empty() {
-            return 1.0;
+            return None;
         }
         let in_field = self
             .agent_output
             .iter()
             .filter(|&&pc| self.field.contains(pc))
             .count();
-        in_field as f64 / self.agent_output.len() as f64
+        Some(in_field as f64 / self.agent_output.len() as f64)
     }
 
     /// Fraction of output that is chromatic (outside the field).
-    pub fn chromatic_ratio(&self) -> f64 {
-        1.0 - self.diatonic_ratio()
+    pub fn chromatic_ratio(&self) -> Option<f64> {
+        self.diatonic_ratio().map(|d| 1.0 - d)
     }
 
     /// Overall coherence score (0.0–1.0).
-    pub fn score(&self) -> f64 {
+    pub fn score(&self) -> Option<f64> {
         self.diatonic_ratio()
     }
 
@@ -566,9 +621,7 @@ impl FieldCoherence {
     pub fn usage_histogram(&self) -> [usize; CHROMATIC_COUNT] {
         let mut hist = [0usize; CHROMATIC_COUNT];
         for &pc in &self.agent_output {
-            if (pc as usize) < CHROMATIC_COUNT {
-                hist[pc as usize] += 1;
-            }
+            hist[usize::from(pc) % CHROMATIC_COUNT] += 1;
         }
         hist
     }
@@ -584,17 +637,20 @@ impl FieldCoherence {
     }
 
     /// Whether the tonal center is the most common pitch class.
+    /// True when the tonal centre was played more often than every other pitch.
     pub fn tonal_center_is_strong(&self) -> bool {
-        self.most_common() == Some(self.field.tonal_center)
+        let hist = self.usage_histogram();
+        let tc = usize::from(self.field.tonal_center) % CHROMATIC_COUNT;
+        hist.iter()
+            .enumerate()
+            .all(|(pc, &n)| pc == tc || n < hist[tc])
     }
 
     /// Count of unique pitch classes used.
     pub fn unique_count(&self) -> usize {
         let mut seen = [false; CHROMATIC_COUNT];
         for &pc in &self.agent_output {
-            if (pc as usize) < CHROMATIC_COUNT {
-                seen[pc as usize] = true;
-            }
+            seen[usize::from(pc) % CHROMATIC_COUNT] = true;
         }
         seen.iter().filter(|&&s| s).count()
     }
@@ -607,13 +663,16 @@ impl FieldCoherence {
 
 impl fmt::Display for FieldCoherence {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "FieldCoherence({}): {:.1}pct diatonic, {} notes",
-            self.field.name,
-            self.diatonic_ratio(),
-            self.agent_output.len()
-        )
+        match self.diatonic_ratio() {
+            Some(d) => write!(
+                f,
+                "FieldCoherence({}): {:.1}pct diatonic, {} notes",
+                self.field.name,
+                d * 100.0,
+                self.agent_output.len()
+            ),
+            None => write!(f, "FieldCoherence({}): no notes yet", self.field.name),
+        }
     }
 }
 
@@ -653,6 +712,7 @@ pub enum AlterationPurpose {
 impl ChromaticAlteration {
     /// Create a chromatic alteration.
     pub fn new(target: PitchClass, alteration: i8, purpose: AlterationPurpose) -> Self {
+        let target = target % 12;
         let result = ((target as i32 + alteration as i32).rem_euclid(12)) as u8;
         ChromaticAlteration {
             target,
@@ -698,9 +758,9 @@ impl ChromaticAlteration {
     }
 
     /// Apply the alteration to a sequence of pitch classes.
-    pub fn apply_to_sequence(&self, sequence: &mut Vec<PitchClass>) {
+    pub fn apply_to_sequence(&self, sequence: &mut [PitchClass]) {
         for pc in sequence.iter_mut() {
-            if *pc == self.target {
+            if *pc % 12 == self.target % 12 {
                 *pc = self.result;
             }
         }
@@ -973,7 +1033,7 @@ mod tests {
     fn test_field_coherence_empty() {
         let field = HarmonicField::major(0);
         let coherence = FieldCoherence::new(field);
-        assert!((coherence.diatonic_ratio() - 1.0).abs() < 0.001);
+        assert_eq!(coherence.diatonic_ratio(), None); // nothing recorded is not a perfect score
         assert!(coherence.agent_output.is_empty());
     }
 
@@ -982,8 +1042,8 @@ mod tests {
         let field = HarmonicField::major(0);
         let mut coherence = FieldCoherence::new(field);
         coherence.record_all(&[0, 2, 4, 5, 7, 9, 11]);
-        assert!((coherence.diatonic_ratio() - 1.0).abs() < 0.001);
-        assert!((coherence.chromatic_ratio()).abs() < 0.001);
+        assert!((coherence.diatonic_ratio().unwrap() - 1.0).abs() < 0.001);
+        assert!((coherence.chromatic_ratio().unwrap()).abs() < 0.001);
     }
 
     #[test]
@@ -991,7 +1051,7 @@ mod tests {
         let field = HarmonicField::major(0);
         let mut coherence = FieldCoherence::new(field);
         coherence.record_all(&[0, 2, 4, 1, 6]); // 3 diatonic, 2 chromatic
-        assert!((coherence.diatonic_ratio() - 0.6).abs() < 0.01);
+        assert!((coherence.diatonic_ratio().unwrap() - 0.6).abs() < 0.01);
     }
 
     #[test]
