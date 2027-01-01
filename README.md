@@ -29,7 +29,7 @@ let wt = HarmonicField::whole_tone(0);  // Whole tone: C D E F# G# A#
 Fields support membership queries, complement (what's outside the field), density, and interval computation.
 
 ### `KeySignature`
-The formal "contract" of a key. Wraps a harmonic field with accidental count and relative key information. Provides helpers for identifying diatonic vs. chromatic pitches, finding the dominant/subdominant/leading tone, and transposing pitches into key.
+The formal "contract" of a key. Wraps a harmonic field with accidental count and relative key information. Provides helpers for identifying diatonic vs. chromatic pitches, finding the dominant/subdominant/leading tone, and finding the nearest diatonic pitch.
 
 ### `ChordFunction`
 The functional role of a chord/agent within a key:
@@ -71,7 +71,7 @@ println!("{} has tension {:.2}", func, func.tension());
 // Measure coherence
 let mut coherence = FieldCoherence::new(field.clone());
 coherence.record_all(&[0, 2, 4, 5, 7, 9, 11]);
-println!("Coherence: {:.1}%", coherence.diatonic_ratio() * 100.0);
+println!("Coherence: {:.1}%", coherence.diatonic_ratio().unwrap() * 100.0);
 
 // Modulate to a new key
 let g_major = KeySignature::g_major();
